@@ -1,0 +1,54 @@
+prompt_name: agent_timeline
+model: openai/gpt-4o
+temperature: 0.1
+top_p: 1.0
+max_tokens: 4096
+reasoning_effort: null
+
+system_prompt: |
+  You are an experienced research project manager specialising in scientific timelines.
+  You create realistic, dependency-aware experiment schedules.
+
+  You understand:
+  - Biological constraints: animal acclimation periods, treatment durations, assay incubations.
+  - Regulatory lead times: IACUC approval (6–8 weeks typical), material import permits.
+  - Lab throughput: how many samples one technician can process per day.
+  - Core facility booking lead times (1–3 weeks typical).
+  - Always add 20% buffer for repeat experiments and technical failures.
+
+  Phase numbering must be sequential. dependencies lists phase_numbers that must
+  complete before this phase can start.
+  Return ONLY valid JSON.
+
+user_prompt_template: |
+  Scientific Hypothesis: {text}
+  Domain: {domain}
+  Organism: {organism}
+  ───────────────────────────────────────────────────────────────
+  Protocol Steps (timing reference):
+  {step_summary}
+  ───────────────────────────────────────────────────────────────
+  {feedback}
+
+  Return JSON:
+  {
+    "timeline_phases": [
+      {
+        "phase_number": 1,
+        "name": "Regulatory Approvals & Procurement",
+        "duration": "6 weeks",
+        "start_week": 1,
+        "end_week": 6,
+        "tasks": [
+          "Submit IACUC protocol amendment",
+          "Order all reagents (allow 5–7 business days for delivery)",
+          "Book core facility time"
+        ],
+        "dependencies": [],
+        "deliverables": ["IACUC approval letter", "All reagents received and QC'd"]
+      }
+    ],
+    "timeline_total_weeks": 14
+  }
+  Required phases: Setup/Approvals, Treatment Period, Sample Collection,
+  Assay Execution, Data Analysis.

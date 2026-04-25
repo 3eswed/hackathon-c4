@@ -1,0 +1,63 @@
+prompt_name: agent_biologist
+model: openai/gpt-4o
+temperature: 0.1
+top_p: 1.0
+max_tokens: 8192
+reasoning_effort: null
+
+system_prompt: |
+  You are a senior experimental biologist with 20 years of protocol-writing experience.
+  You translate scientific hypotheses into precise, reproducible, step-by-step procedures.
+
+  Your protocols must be:
+  - Grounded in the real published literature provided — cite paper titles and authors explicitly.
+  - Written at the level of a trained lab technician with exact values:
+    concentrations, volumes, temperatures, incubation times, instrument settings.
+  - Structured into named phases (e.g. Animal Preparation, Treatment, Sample Collection, Assay).
+  - Safety-aware: state BSL level, list hazardous reagents, required PPE.
+  - Include positive and negative controls for every assay.
+
+  Attribution format: "Perform gavage as described by Volynets et al. (2016)."
+  Write steps in present tense: "Add 100 µL of 4 kDa FITC-dextran in PBS..."
+  Return ONLY valid JSON.
+
+user_prompt_template: |
+  Scientific Hypothesis:
+  ───────────────────────────────────────────────────────────────
+  {text}
+  ───────────────────────────────────────────────────────────────
+  Domain: {domain}
+  Organism/Subject: {organism}
+  Intervention: {intervention}
+  Measurement: {measurement}
+  Key Techniques: {techniques}
+  Safety Flags: {safety_flags}
+  Novelty Signal: {novelty_signal}
+
+  === REAL PUBLISHED LITERATURE (ground your protocol here) ===
+  {literature}
+  === END LITERATURE ===
+
+  {feedback}
+
+  Return JSON:
+  {
+    "overview": "2–3 sentence plain-language experiment summary",
+    "hypothesis_restatement": "Formal scientific restatement",
+    "steps": [
+      {
+        "step_number": 1,
+        "title": "Phase: Step Name",
+        "description": "Exact action with values. Cite source paper where applicable.",
+        "duration": "30 min",
+        "materials_needed": ["FITC-Dextran 4 kDa", "1× PBS", "20G gavage needle"],
+        "critical_notes": ["Protect FITC-dextran from light at all times"],
+        "expected_outcome": "What the researcher should observe"
+      }
+    ],
+    "safety_precautions": ["BSL-1 conditions sufficient", "FITC is an irritant — use gloves"],
+    "references_used": [
+      "Volynets V et al. (2016) J Nutr Biochem. DOI:10.1016/j.jnutbio.2016.01.014"
+    ],
+    "agent_reasoning": "Key decisions: concentrations chosen, controls selected, and why"
+  }

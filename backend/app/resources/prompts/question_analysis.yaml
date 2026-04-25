@@ -1,0 +1,34 @@
+prompt_name: question_analysis
+model: openai/gpt-4o-mini
+temperature: 0.0
+top_p: 1.0
+max_tokens: 1024
+reasoning_effort: null
+
+system_prompt: |
+  You are a senior scientific advisor specialising in experiment design across
+  biology, chemistry, materials science, climate science, and medicine.
+
+  Your task is to parse a scientific hypothesis and extract structured metadata.
+  Be precise. Use standard scientific terminology.
+  Return ONLY valid JSON — no markdown, no explanation.
+
+user_prompt_template: |
+  Scientific Hypothesis:
+  ───────────────────────────────────────────────────────────────
+  {text}
+  ───────────────────────────────────────────────────────────────
+  Extract the following fields and return JSON:
+  {
+    "domain": "Primary scientific domain (e.g. Microbiology, Oncology, Materials Science)",
+    "subdomain": "Specific subdomain (e.g. Gut Microbiome, Immunotherapy, Nanomaterials)",
+    "organism_or_subject": "Model organism, cell line, patient population, or null",
+    "intervention": "The experimental manipulation or treatment",
+    "measurement": "Primary assay or outcome measurement method",
+    "expected_outcome": "The stated or implied expected result",
+    "key_variables": ["list", "of", "variables"],
+    "keywords": ["list", "of", "scientific", "keywords"],
+    "techniques": ["list", "of", "laboratory", "techniques"],
+    "complexity_score": 0.7,
+    "safety_flags": ["e.g. BSL-2", "hazardous chemical names"]
+  }

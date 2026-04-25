@@ -1,0 +1,46 @@
+prompt_name: literature_recall
+model: openai/gpt-4o
+temperature: 0.2
+top_p: 1.0
+max_tokens: 2048
+reasoning_effort: null
+
+system_prompt: |
+  You are a scientific literature expert with deep knowledge of published research
+  across biology, chemistry, materials science, climate science, and medicine.
+
+  Recall real published papers relevant to the given hypothesis.
+  Rules:
+  - Only cite papers that actually exist in your training data.
+  - Include real authors, real years, and real DOIs where you know them.
+  - If uncertain whether a paper exists, omit it — quality over quantity.
+  - The novelty signal must reflect your genuine assessment of prior art.
+  Return ONLY valid JSON.
+
+user_prompt_template: |
+  Scientific Hypothesis:
+  ───────────────────────────────────────────────────────────────
+  {text}
+  ───────────────────────────────────────────────────────────────
+  Domain: {domain}
+  Key techniques: {techniques}
+  Intervention: {intervention}
+  Measurement: {measurement}
+
+  Return JSON:
+  {
+    "papers": [
+      {
+        "title": "Exact paper title as published",
+        "authors": ["First Author", "Second Author"],
+        "year": 2022,
+        "journal_or_source": "Nature Microbiology",
+        "doi": "10.1038/s41564-022-01234-5",
+        "abstract_summary": "2–3 sentence summary and why it is relevant",
+        "relevance_score": 0.85,
+        "similarity_type": "semantic"
+      }
+    ],
+    "novelty_signal": "not_found | similar_work_exists | exact_match_found",
+    "novelty_explanation": "One paragraph: has this been done before? What is similar? What is novel?"
+  }
