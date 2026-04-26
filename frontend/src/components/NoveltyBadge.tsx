@@ -11,17 +11,17 @@ const config: Record<NoveltySignal, { label: string; icon: React.ReactNode; cls:
   not_found: {
     label: 'Novel — Not Found',
     icon: <CheckCircle2 className="w-4 h-4" />,
-    cls: 'bg-emerald-950 border-emerald-800 text-emerald-300',
+    cls: 'bg-emerald-50 border-emerald-200 text-emerald-700',
   },
   similar_work_exists: {
     label: 'Similar Work Exists',
     icon: <AlertTriangle className="w-4 h-4" />,
-    cls: 'bg-amber-950 border-amber-800 text-amber-300',
+    cls: 'bg-amber-50 border-amber-200 text-amber-700',
   },
   exact_match_found: {
     label: 'Exact Match Found',
     icon: <XCircle className="w-4 h-4" />,
-    cls: 'bg-red-950 border-red-800 text-red-300',
+    cls: 'bg-red-50 border-red-200 text-red-700',
   },
 };
 

@@ -16,6 +16,12 @@ class ProtocolStep(BaseModel):
     expected_outcome: Optional[str] = None
 
 
+# "must" → essential to run the protocol (included in the total by default).
+# "optional" → nice-to-have / lab might already own it (excluded by default;
+# the user can opt it in from the UI).
+Requirement = Literal["must", "optional"]
+
+
 class MaterialItem(BaseModel):
     name: str
     catalog_number: Optional[str] = None
@@ -25,6 +31,7 @@ class MaterialItem(BaseModel):
     total_price: Optional[float] = None
     notes: Optional[str] = None
     url: Optional[str] = None
+    requirement: Requirement = "must"
 
 
 class BudgetLine(BaseModel):
@@ -35,6 +42,7 @@ class BudgetLine(BaseModel):
     unit_cost: float
     total_cost: float
     notes: Optional[str] = None
+    requirement: Requirement = "must"
 
 
 class TimelinePhase(BaseModel):
@@ -74,6 +82,34 @@ class ProtocolUpdateSection(BaseModel):
     data: Any
     change_reason: str = Field(..., description="Why this change was made")
     rating: Optional[int] = Field(None, ge=1, le=5, description="Scientist quality rating 1–5 for the original AI output")
+
+
+class ProtocolStepUpdate(BaseModel):
+    """
+    Patch payload for editing a single protocol step. Any field left as None
+    inherits the original value, so the frontend can send only the fields the
+    scientist actually changed.
+    """
+    title: Optional[str] = None
+    description: Optional[str] = None
+    duration: Optional[str] = None
+    materials_needed: Optional[list[str]] = None
+    critical_notes: Optional[list[str]] = None
+    expected_outcome: Optional[str] = None
+    change_reason: str = Field(
+        ...,
+        min_length=3,
+        description=(
+            "Why the scientist edited this step — stored verbatim and re-used as "
+            "few-shot guidance the next time a similar protocol is generated."
+        ),
+    )
+    rating: Optional[int] = Field(
+        None,
+        ge=1,
+        le=5,
+        description="Optional 1–5 rating of the original AI step quality.",
+    )
 
 
 class FeedbackEntry(BaseModel):

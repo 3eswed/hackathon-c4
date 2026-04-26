@@ -48,9 +48,9 @@ export default function SectionFeedbackPanel({ protocolId, section, currentData,
 
   if (!open) {
     return (
-      <div className="mt-6 pt-4 border-t border-slate-800/60 flex items-center justify-between gap-3">
-        <span className="text-xs text-slate-600">
-          Rate or annotate the <span className="text-slate-400 capitalize">{section}</span>
+      <div className="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between gap-3">
+        <span className="text-xs text-slate-400">
+          Rate or annotate the <span className="text-slate-700 capitalize">{section}</span>
           {' '}to improve future generations
         </span>
         <button
@@ -65,14 +65,14 @@ export default function SectionFeedbackPanel({ protocolId, section, currentData,
   }
 
   return (
-    <div className="mt-6 pt-4 border-t border-slate-700/60">
-      <div className="bg-slate-800/40 border border-slate-700/50 rounded-xl p-4 space-y-4">
+    <div className="mt-6 pt-4 border-t border-slate-200">
+      <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-4">
         {/* Header */}
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-slate-300 capitalize">
+          <span className="text-sm font-medium text-slate-900 capitalize">
             Rate &amp; annotate — {section}
           </span>
-          <button onClick={() => setOpen(false)} className="text-slate-500 hover:text-slate-300">
+          <button onClick={() => setOpen(false)} className="text-slate-400 hover:text-slate-700">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -95,14 +95,14 @@ export default function SectionFeedbackPanel({ protocolId, section, currentData,
                   className={clsx(
                     'w-6 h-6 transition-colors',
                     n <= (hovered || rating)
-                      ? 'text-amber-400 fill-amber-400'
-                      : 'text-slate-600'
+                      ? 'text-amber-500 fill-amber-500'
+                      : 'text-slate-300'
                   )}
                 />
               </button>
             ))}
             {(hovered || rating) > 0 && (
-              <span className="text-xs text-slate-400 ml-2">
+              <span className="text-xs text-slate-600 ml-2">
                 {starLabel[hovered || rating]}
               </span>
             )}
@@ -126,13 +126,13 @@ export default function SectionFeedbackPanel({ protocolId, section, currentData,
         {/* Save */}
         <div className="flex items-center justify-between">
           {mutation.isError && (
-            <p className="text-xs text-red-400">
+            <p className="text-xs text-red-600">
               {(mutation.error as Error).message}
             </p>
           )}
           <div className="ml-auto flex items-center gap-2">
             {saved ? (
-              <span className="flex items-center gap-1.5 text-sm text-emerald-400">
+              <span className="flex items-center gap-1.5 text-sm text-emerald-700">
                 <CheckCircle2 className="w-4 h-4" /> Saved — thank you!
               </span>
             ) : (
@@ -141,7 +141,7 @@ export default function SectionFeedbackPanel({ protocolId, section, currentData,
                 disabled={(!rating && !reason.trim()) || mutation.isPending}
                 className="btn-primary text-sm py-1.5"
               >
-                {mutation.isPending ? 'Saving...' : 'Save feedback'}
+                {mutation.isPending ? 'Saving…' : 'Save feedback'}
               </button>
             )}
           </div>

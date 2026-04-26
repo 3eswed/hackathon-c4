@@ -155,15 +155,20 @@ class TavilyService:
         import asyncio
 
         loop = asyncio.get_event_loop()
+        # Tavily treats include_domains=[] as "no filter", but some client
+        # versions complain about an empty list — only pass the kwarg when we
+        # actually want to restrict the search.
+        kwargs: dict[str, Any] = {
+            "query": query,
+            "search_depth": search_depth,
+            "max_results": max_results,
+        }
+        if include_domains:
+            kwargs["include_domains"] = include_domains
         try:
             raw = await loop.run_in_executor(
                 None,
-                lambda: self._client.search(
-                    query=query,
-                    search_depth=search_depth,
-                    max_results=max_results,
-                    include_domains=include_domains,
-                ),
+                lambda: self._client.search(**kwargs),
             )
             results = raw.get("results", [])
             return [

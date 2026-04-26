@@ -61,6 +61,11 @@ export interface ProtocolStep {
   expected_outcome: string | null;
 }
 
+// "must" → essential; included in the cost total by default.
+// "optional" → nice-to-have / lab probably owns it; excluded by default
+// (the user opts it in from the Budget & Materials tab).
+export type Requirement = 'must' | 'optional';
+
 export interface MaterialItem {
   name: string;
   catalog_number: string | null;
@@ -70,6 +75,7 @@ export interface MaterialItem {
   total_price: number | null;
   notes: string | null;
   url: string | null;
+  requirement?: Requirement;
 }
 
 export interface BudgetLine {
@@ -80,6 +86,7 @@ export interface BudgetLine {
   unit_cost: number;
   total_cost: number;
   notes: string | null;
+  requirement?: Requirement;
 }
 
 export interface TimelinePhase {
@@ -154,6 +161,17 @@ export interface ProtocolListItem {
 export interface ProtocolUpdateSection {
   section: 'protocol' | 'materials' | 'budget' | 'timeline' | 'validation';
   data: unknown;
+  change_reason: string;
+  rating?: number;
+}
+
+export interface ProtocolStepUpdate {
+  title?: string;
+  description?: string;
+  duration?: string | null;
+  materials_needed?: string[];
+  critical_notes?: string[];
+  expected_outcome?: string | null;
   change_reason: string;
   rating?: number;
 }

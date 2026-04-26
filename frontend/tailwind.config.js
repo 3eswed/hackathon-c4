@@ -39,6 +39,7 @@ export default {
       animation: {
         'fade-in': 'fade-in 200ms ease-out both',
         shimmer: 'shimmer 1.6s ease-in-out infinite',
+        'dots-bounce': 'dots-bounce 1.4s infinite ease-in-out both',
       },
     },
   },

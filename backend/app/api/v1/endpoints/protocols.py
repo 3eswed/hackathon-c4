@@ -14,6 +14,7 @@ from app.schemas.protocol import (
     ProtocolGenerate,
     ProtocolListItem,
     ProtocolResponse,
+    ProtocolStepUpdate,
     ProtocolUpdateSection,
 )
 from app.services.agents.graph import run_protocol_generation
@@ -216,6 +217,123 @@ async def update_section(
         section=body.section,
         original_value=original_value,
         new_value=body.data,
+        reason=body.change_reason,
+        rating=body.rating,
+        question_analysis=question_analysis,
+    )
+
+    updated = await db[settings.mongo.col_protocols].find_one({"_id": oid})
+    return _doc_to_response(updated)  # type: ignore[arg-type]
+
+
+@router.patch(
+    "/{protocol_id}/step/{step_number}",
+    response_model=ProtocolResponse,
+    summary="Edit a single protocol step (scientist correction → feedback loop)",
+)
+async def update_step(
+    protocol_id: str,
+    step_number: int,
+    body: ProtocolStepUpdate,
+) -> ProtocolResponse:
+    """
+    Patch one step inside `protocol.steps`. The diff (original step ↔ edited
+    step) is recorded both in the protocol's `feedback_history` and in the
+    `feedback` collection via `FeedbackService`, so the same lesson is
+    automatically injected into future agent prompts (see
+    `FeedbackService.format_for_agent` and the biologist node's
+    `formatted_feedback["protocol"]` slot).
+    """
+    db = get_database()
+    settings = get_settings()
+
+    try:
+        oid = ObjectId(protocol_id)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid protocol ID")
+
+    existing = await db[settings.mongo.col_protocols].find_one({"_id": oid})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Protocol not found")
+
+    protocol_section = existing.get("protocol") or {}
+    steps: list[dict[str, Any]] = list(protocol_section.get("steps") or [])
+
+    # Locate the target step by its `step_number` (NOT by list index — the
+    # numbers are stable across regenerations even if step ordering changes).
+    target_idx = next(
+        (i for i, s in enumerate(steps) if int(s.get("step_number", -1)) == step_number),
+        None,
+    )
+    if target_idx is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Step {step_number} not found in protocol {protocol_id}",
+        )
+
+    original_step = dict(steps[target_idx])
+
+    # Apply only the fields the scientist actually sent. Anything left as
+    # None on the request body inherits the original value, so the editor
+    # can be partial without losing data.
+    patch = body.model_dump(exclude_none=True, exclude={"change_reason", "rating"})
+    if not patch:
+        raise HTTPException(
+            status_code=400,
+            detail="No editable fields provided — nothing to update.",
+        )
+
+    new_step = {**original_step, **patch}
+    if new_step == original_step:
+        raise HTTPException(
+            status_code=400,
+            detail="Edited step is identical to the original.",
+        )
+
+    steps[target_idx] = new_step
+    protocol_section["steps"] = steps
+
+    # Load question analysis so the feedback entry inherits the right tags
+    # for future retrieval (domain / techniques / keywords).
+    question_analysis: dict = {}
+    q_id = existing.get("question_id")
+    if q_id:
+        try:
+            q_doc = await db[settings.mongo.col_questions].find_one(
+                {"_id": ObjectId(q_id)}
+            )
+            if q_doc:
+                question_analysis = q_doc.get("analysis") or {}
+        except Exception:
+            pass
+
+    feedback_entry = FeedbackEntry(
+        section="protocol",
+        original_value=original_step,
+        new_value=new_step,
+        reason=body.change_reason,
+        rating=body.rating,
+    )
+
+    now = datetime.utcnow()
+    await db[settings.mongo.col_protocols].update_one(
+        {"_id": oid},
+        {
+            "$set": {"protocol": protocol_section, "updated_at": now},
+            "$push": {"feedback_history": feedback_entry.model_dump(mode="json")},
+        },
+    )
+
+    # Persist via FeedbackService — stores per-step BEFORE/AFTER tagged with
+    # domain + techniques + keywords so the next protocol generation sees this
+    # correction as a few-shot example in the biologist agent's prompt.
+    feedback_svc = FeedbackService(db)
+    await feedback_svc.store(
+        protocol_id=protocol_id,
+        question_id=existing.get("question_id", ""),
+        section="protocol",
+        original_value=original_step,
+        new_value=new_step,
         reason=body.change_reason,
         rating=body.rating,
         question_analysis=question_analysis,

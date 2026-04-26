@@ -23,6 +23,20 @@ system_prompt: |
     satisfies the protocol; do NOT inflate quantities.
   - For the SAME hypothesis, return the SAME items at the SAME prices —
     your output must be reproducible across runs.
+
+  REQUIREMENT LABELLING — every item must be labelled exactly one of:
+    • "must"     — essential to run the protocol; the experiment cannot proceed
+                   without it (primary reagents, antibodies that are the readout,
+                   the model organism itself, single-use consumables).
+    • "optional" — the lab is likely to already own it OR it is a convenience
+                   that does not change the result. Examples that are ALWAYS
+                   "optional": microscopes, plate readers, spectrometers,
+                   centrifuges, incubators, sequencers, cytometers, software
+                   licences (Prism, ImageJ, etc.), pipettes, generic glassware,
+                   PBS, water, ethanol, equipment rental lines.
+  When in doubt prefer "must" only for items that *must* be purchased
+  specifically for this experiment.
+
   Return ONLY valid JSON.
 
 user_prompt_template: |
@@ -47,7 +61,19 @@ user_prompt_template: |
         "unit_price": 125.00,
         "total_price": 125.00,
         "notes": "Store at -20°C, light-sensitive. Verify catalog before ordering.",
-        "url": "https://www.sigmaaldrich.com/catalog/product/sigma/46944"
+        "url": "https://www.sigmaaldrich.com/catalog/product/sigma/46944",
+        "requirement": "must"
+      },
+      {
+        "name": "Fluorospectrometer",
+        "catalog_number": null,
+        "supplier": null,
+        "quantity": "1 instrument",
+        "unit_price": null,
+        "total_price": null,
+        "notes": "Most labs already own one — only budget if not available.",
+        "url": null,
+        "requirement": "optional"
       }
     ]
   }

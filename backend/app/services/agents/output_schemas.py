@@ -7,9 +7,14 @@ that validates against the model, eliminating parse errors entirely.
 """
 from __future__ import annotations
 
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
+
+# "must" = essential to run the protocol (included in cost total by default).
+# "optional" = nice-to-have or instrument the lab likely already owns
+# (excluded by default; user opts it back in from the Budget & Materials tab).
+Requirement = Literal["must", "optional"]
 
 
 # ── Question analysis ─────────────────────────────────────────────────────────
@@ -88,6 +93,16 @@ class MaterialItemOutput(BaseModel):
     total_price: Optional[float] = None
     notes: Optional[str] = None
     url: Optional[str] = None
+    requirement: Requirement = Field(
+        "must",
+        description=(
+            "'must' if the item is essential to run the protocol; "
+            "'optional' if it is a convenience item, a piece of equipment the "
+            "lab is likely to already own (microscopes, centrifuges, plate "
+            "readers, software licences, etc.), or an enhancement that "
+            "improves results but is not required."
+        ),
+    )
 
 
 class ChemistOutput(BaseModel):
@@ -104,6 +119,7 @@ class BudgetLineOutput(BaseModel):
     unit_cost: float
     total_cost: float
     notes: Optional[str] = None
+    requirement: Requirement = "must"
 
 
 class BudgetOutput(BaseModel):

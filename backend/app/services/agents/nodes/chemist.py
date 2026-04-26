@@ -60,11 +60,11 @@ async def chemist_node(state: ProtocolAgentState) -> dict:
             materials = await product_search.enrich_materials(materials)
         else:
             for mat in materials:
-                existing = mat.get("notes", "")
-                mat["notes"] = (
-                    f"⚠ Catalog # from AI training data — verify at supplier before ordering. "
-                    f"{existing}"
-                ).strip()
+                existing = (mat.get("notes") or "").strip()
+                prefix = (
+                    "Catalog # from AI training data — verify at supplier before ordering."
+                )
+                mat["notes"] = " ".join(x for x in (prefix, existing) if x).strip()
 
         return {
             "materials": materials,

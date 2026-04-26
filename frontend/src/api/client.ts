@@ -6,6 +6,7 @@ import axios, { AxiosInstance } from 'axios';
 import type {
   ProtocolListItem,
   ProtocolResponse,
+  ProtocolStepUpdate,
   ProtocolUpdateSection,
   QuestionCreate,
   QuestionResponse,
@@ -79,6 +80,11 @@ export const protocolsApi = {
 
   updateSection: (id: string, body: ProtocolUpdateSection) =>
     http.patch<ProtocolResponse>(`/protocols/${id}/section`, body).then((r) => r.data),
+
+  updateStep: (id: string, stepNumber: number, body: ProtocolStepUpdate) =>
+    http
+      .patch<ProtocolResponse>(`/protocols/${id}/step/${stepNumber}`, body)
+      .then((r) => r.data),
 
   getFeedback: (id: string) =>
     http.get(`/protocols/${id}/feedback`).then((r) => r.data),

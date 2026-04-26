@@ -28,7 +28,6 @@ export default function WorkspacePage() {
   const [searchError, setSearchError] = useState<string | null>(null);
   const autoSearchFired = useRef(false);
 
-  // Fetch question — poll while analyzing
   const { data: question, isLoading: qLoading } = useQuery({
     queryKey: ['question', questionId],
     queryFn: () => questionsApi.get(questionId!),
@@ -42,7 +41,6 @@ export default function WorkspacePage() {
   const isAnalyzing = !question || question.status === 'analyzing';
   const isAnalyzed = question?.status === 'analyzed';
 
-  // Literature search mutation
   const searchMutation = useMutation({
     mutationFn: () => searchApi.run(questionId!),
     onSuccess: (data) => {
@@ -52,7 +50,6 @@ export default function WorkspacePage() {
     onError: (err: Error) => setSearchError(err.message),
   });
 
-  // Auto-trigger search as soon as analysis is done — fires once per question
   useEffect(() => {
     if (isAnalyzed && !autoSearchFired.current && !searchResult) {
       autoSearchFired.current = true;
@@ -60,7 +57,6 @@ export default function WorkspacePage() {
     }
   }, [isAnalyzed]);
 
-  // Generate protocol
   const generateMutation = useMutation({
     mutationFn: () =>
       protocolsApi.generate(questionId!, searchResult?.id),
@@ -78,12 +74,12 @@ export default function WorkspacePage() {
         <p className="section-header">Your Hypothesis</p>
         {qLoading || !question ? (
           <div className="space-y-2 animate-pulse">
-            <div className="h-3 bg-slate-800 rounded w-full" />
-            <div className="h-3 bg-slate-800 rounded w-11/12" />
-            <div className="h-3 bg-slate-800 rounded w-3/4" />
+            <div className="h-3 bg-slate-100 rounded w-full" />
+            <div className="h-3 bg-slate-100 rounded w-11/12" />
+            <div className="h-3 bg-slate-100 rounded w-3/4" />
           </div>
         ) : (
-          <p className="text-slate-300 leading-relaxed">{question.text}</p>
+          <p className="text-slate-700 leading-relaxed">{question.text}</p>
         )}
       </div>
 
@@ -95,8 +91,8 @@ export default function WorkspacePage() {
         status={isAnalyzing ? 'running' : 'done'}
       >
         {isAnalyzing ? (
-          <div className="flex items-center gap-2 text-sm text-slate-400">
-            <Loader2 className="w-4 h-4 animate-spin text-brand-400" />
+          <div className="flex items-center gap-2 text-sm text-slate-500">
+            <Loader2 className="w-4 h-4 animate-spin text-slate-700" />
             Analyzing your hypothesis…
           </div>
         ) : analysis ? (
@@ -111,7 +107,7 @@ export default function WorkspacePage() {
               value={
                 <span className="flex items-center gap-1.5">
                   <ComplexityBar score={analysis.complexity_score} />
-                  <span className="text-slate-300">{(analysis.complexity_score * 10).toFixed(1)}/10</span>
+                  <span className="text-slate-700">{(analysis.complexity_score * 10).toFixed(1)}/10</span>
                 </span>
               }
             />
@@ -120,7 +116,7 @@ export default function WorkspacePage() {
                 <span className="text-slate-500 text-xs uppercase tracking-wider">Keywords</span>
                 <div className="flex flex-wrap gap-1.5 mt-1.5">
                   {analysis.keywords.map((k) => (
-                    <span key={k} className="tag bg-slate-800 text-slate-300">
+                    <span key={k} className="tag bg-slate-100 text-slate-700 border border-slate-200">
                       {k}
                     </span>
                   ))}
@@ -132,7 +128,7 @@ export default function WorkspacePage() {
                 <span className="text-slate-500 text-xs uppercase tracking-wider">Techniques</span>
                 <div className="flex flex-wrap gap-1.5 mt-1.5">
                   {analysis.techniques.map((t) => (
-                    <span key={t} className="tag bg-brand-950 border border-brand-800 text-brand-300">
+                    <span key={t} className="tag bg-brand-50 border border-brand-200 text-brand-700">
                       {t}
                     </span>
                   ))}
@@ -144,7 +140,7 @@ export default function WorkspacePage() {
                 <span className="text-slate-500 text-xs uppercase tracking-wider">Safety Flags</span>
                 <div className="flex flex-wrap gap-1.5 mt-1.5">
                   {analysis.safety_flags.map((f) => (
-                    <span key={f} className="tag bg-amber-950 border border-amber-800 text-amber-300">
+                    <span key={f} className="tag bg-amber-50 border border-amber-200 text-amber-700">
                       {f}
                     </span>
                   ))}
@@ -167,11 +163,11 @@ export default function WorkspacePage() {
       >
         {!searchResult && !searchMutation.isPending && searchError && (
           <div className="flex flex-col gap-3">
-            <div className="flex items-start gap-2 bg-red-950/40 border border-red-900/40 rounded-lg p-3">
-              <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg p-3">
+              <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
               <div className="flex-1">
-                <p className="text-sm text-red-300">{searchError}</p>
-                <p className="text-xs text-red-400/70 mt-0.5">
+                <p className="text-sm text-red-700">{searchError}</p>
+                <p className="text-xs text-red-600/80 mt-0.5">
                   You can retry, or skip ahead to generate without literature context.
                 </p>
               </div>
@@ -187,8 +183,8 @@ export default function WorkspacePage() {
         )}
 
         {searchMutation.isPending && (
-          <div className="flex items-center gap-2 text-sm text-slate-400">
-            <Loader2 className="w-4 h-4 animate-spin text-brand-400" />
+          <div className="flex items-center gap-2 text-sm text-slate-500">
+            <Loader2 className="w-4 h-4 animate-spin text-slate-700" />
             Scanning literature (semantic + fuzzy + LLM reranking)…
           </div>
         )}
@@ -198,10 +194,10 @@ export default function WorkspacePage() {
             <div className="flex items-start gap-3">
               <div className="flex-1">
                 <NoveltyBadge signal={searchResult.novelty_signal} large />
-                <p className="mt-3 text-sm text-slate-400 leading-relaxed">
+                <p className="mt-3 text-sm text-slate-600 leading-relaxed">
                   {searchResult.novelty_explanation}
                 </p>
-                <p className="text-xs text-slate-600 mt-1">
+                <p className="text-xs text-slate-400 mt-1">
                   Search completed in {searchResult.search_duration_ms}ms
                   {searchResult.cached && ' (cached)'}
                 </p>
@@ -215,7 +211,7 @@ export default function WorkspacePage() {
                   {searchResult.references.map((ref, i) => (
                     <div
                       key={i}
-                      className="bg-slate-800/50 border border-slate-700/50 rounded-lg p-3 text-sm"
+                      className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-sm"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex-1">
@@ -224,12 +220,12 @@ export default function WorkspacePage() {
                               href={ref.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="font-medium text-slate-200 hover:text-brand-300 transition-colors"
+                              className="font-medium text-slate-900 hover:text-brand-600 transition-colors"
                             >
                               {ref.title}
                             </a>
                           ) : (
-                            <span className="font-medium text-slate-200">{ref.title}</span>
+                            <span className="font-medium text-slate-900">{ref.title}</span>
                           )}
                           {ref.authors.length > 0 && (
                             <p className="text-slate-500 text-xs mt-0.5">
@@ -239,16 +235,16 @@ export default function WorkspacePage() {
                             </p>
                           )}
                           {ref.abstract && (
-                            <p className="text-slate-400 text-xs mt-1.5 line-clamp-2">
+                            <p className="text-slate-600 text-xs mt-1.5 leading-relaxed">
                               {ref.abstract}
                             </p>
                           )}
                         </div>
                         <div className="flex-shrink-0 flex flex-col items-end gap-1">
-                          <span className="tag bg-slate-700 text-slate-300">
+                          <span className="tag bg-slate-200 text-slate-700">
                             {Math.round(ref.relevance_score * 100)}%
                           </span>
-                          <span className="text-xs text-slate-600">{ref.source}</span>
+                          <span className="text-xs text-slate-400">{ref.source}</span>
                         </div>
                       </div>
                     </div>
@@ -269,18 +265,18 @@ export default function WorkspacePage() {
         disabled={!isAnalyzed || searchMutation.isPending || (!searchResult && !searchMutation.isError)}
       >
         <div className="space-y-3">
-          <p className="text-sm text-slate-400">
-            Launch the multi-agent pipeline (Biologist, Chemist, Budget Analyst, Timeline Planner,
-            Statistician) to generate your complete experiment protocol.
+          <p className="text-sm text-slate-600">
+            Launch the multi-agent pipeline (Designer, Sourcing, Scheduler, Estimator,
+            Validator) to generate your complete experiment protocol.
           </p>
           {isAnalyzed && searchMutation.isPending && (
             <p className="text-xs text-slate-500 flex items-center gap-1.5">
               <Loader2 className="w-3 h-3 animate-spin" />
-              Waiting for literature check to complete...
+              Waiting for literature check to complete…
             </p>
           )}
           {searchResult?.novelty_signal === 'exact_match_found' && (
-            <div className="bg-amber-950/50 border border-amber-800/50 rounded-lg p-3 text-sm text-amber-300">
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-800">
               An exact match was found in literature. The agent will use the existing protocol as a
               reference and help you differentiate your experiment.
             </div>
@@ -304,9 +300,9 @@ export default function WorkspacePage() {
             )}
           </button>
           {generateMutation.isError && (
-            <div className="flex items-start gap-2 bg-red-950/40 border border-red-900/40 rounded-lg p-3">
-              <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
-              <p className="text-sm text-red-300">
+            <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg p-3">
+              <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-red-700">
                 {(generateMutation.error as Error).message}
               </p>
             </div>
@@ -338,30 +334,30 @@ function PhaseBlock({
     <div
       className={clsx(
         'phase-card transition-opacity',
-        disabled && 'opacity-40 pointer-events-none'
+        disabled && 'opacity-50 pointer-events-none'
       )}
     >
       <div className="flex items-center gap-3 mb-4">
         <div
           className={clsx(
-            'w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0',
+            'w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 border',
             status === 'done'
-              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-600/40'
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
               : status === 'running'
-              ? 'bg-brand-600/20 text-brand-400 border border-brand-600/40 animate-pulse'
-              : 'bg-slate-800 text-slate-500 border border-slate-700'
+              ? 'bg-slate-900 text-white border-slate-900 animate-pulse'
+              : 'bg-white text-slate-400 border-slate-200'
           )}
         >
           {status === 'done' ? <CheckCircle2 className="w-4 h-4" /> : number}
         </div>
         <div className="flex items-center gap-2">
-          <span className={clsx('text-slate-400', status === 'running' && 'text-brand-400')}>
+          <span className={clsx('text-slate-400', status === 'running' && 'text-slate-900')}>
             {icon}
           </span>
-          <h2 className="font-semibold text-slate-200">{title}</h2>
+          <h2 className="font-semibold text-slate-900">{title}</h2>
         </div>
         {status === 'running' && (
-          <Clock className="w-3.5 h-3.5 text-slate-500 animate-spin ml-auto" />
+          <Clock className="w-3.5 h-3.5 text-slate-400 animate-spin ml-auto" />
         )}
       </div>
       {children}
@@ -379,7 +375,7 @@ function AnalysisField({
   return (
     <div>
       <span className="text-xs text-slate-500 uppercase tracking-wider">{label}</span>
-      <div className="text-slate-300 mt-0.5">{value}</div>
+      <div className="text-slate-800 mt-0.5">{value}</div>
     </div>
   );
 }
@@ -389,7 +385,7 @@ function ComplexityBar({ score }: { score: number }) {
   const color =
     score < 0.4 ? 'bg-emerald-500' : score < 0.7 ? 'bg-amber-500' : 'bg-red-500';
   return (
-    <div className="w-24 h-1.5 bg-slate-700 rounded-full overflow-hidden">
+    <div className="w-24 h-1.5 bg-slate-200 rounded-full overflow-hidden">
       <div className={clsx('h-full rounded-full', color)} style={{ width: `${pct}%` }} />
     </div>
   );

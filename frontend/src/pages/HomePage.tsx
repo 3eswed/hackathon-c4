@@ -52,20 +52,20 @@ export default function HomePage() {
       : 'great';
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="max-w-3xl mx-auto bg-hero-glow">
       {/* Hero */}
       <div className="text-center mb-12 pt-4">
-        <div className="inline-flex items-center gap-2 bg-brand-950 border border-brand-800 rounded-full px-4 py-1.5 text-xs text-brand-300 mb-6">
+        <div className="inline-flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-full px-4 py-1.5 text-xs text-slate-600 mb-6">
           <Zap className="w-3 h-3" />
           Multi-agent AI protocol generation
         </div>
-        <h1 className="text-4xl font-bold text-slate-50 tracking-tight mb-4">
+        <h1 className="text-4xl font-bold text-slate-900 tracking-tight mb-4">
           From hypothesis to{' '}
-          <span className="text-brand-400">experiment-ready</span>
+          <span className="text-brand-600">experiment-ready</span>
           <br />
           protocol in minutes
         </h1>
-        <p className="text-slate-400 text-lg leading-relaxed">
+        <p className="text-slate-500 text-lg leading-relaxed">
           Describe your scientific hypothesis in plain language. Our AI analyses it,
           checks for prior art, then generates a complete protocol — with materials,
           budget, and timeline your lab can start on Monday.
@@ -75,10 +75,10 @@ export default function HomePage() {
       {/* Input */}
       <form onSubmit={handleSubmit} className="phase-card mb-6">
         <div className="flex items-center gap-2 mb-4">
-          <div className="w-6 h-6 rounded-md bg-brand-600 flex items-center justify-center flex-shrink-0">
+          <div className="w-6 h-6 rounded-md bg-slate-900 flex items-center justify-center flex-shrink-0">
             <FlaskConical className="w-3.5 h-3.5 text-white" />
           </div>
-          <span className="text-sm font-medium text-slate-300">
+          <span className="text-sm font-medium text-slate-700">
             Enter your scientific hypothesis
           </span>
         </div>
@@ -98,21 +98,21 @@ export default function HomePage() {
             <span
               className={clsx(
                 'tabular-nums',
-                charState === 'empty' && 'text-slate-600',
-                charState === 'too-short' && 'text-amber-400',
-                charState === 'ok' && 'text-slate-400',
-                charState === 'great' && 'text-emerald-400',
+                charState === 'empty' && 'text-slate-400',
+                charState === 'too-short' && 'text-amber-600',
+                charState === 'ok' && 'text-slate-500',
+                charState === 'great' && 'text-emerald-600',
               )}
             >
               {charCount} characters
               {charState === 'too-short' && ` · need ${MIN_CHARS - charCount} more`}
               {charState === 'great' && ' · looks great'}
             </span>
-            <span className="text-slate-700 hidden sm:inline">·</span>
-            <span className="text-slate-600 hidden sm:inline">
-              <kbd className="font-mono text-[10px] px-1 py-0.5 bg-slate-800 border border-slate-700 rounded">⌘</kbd>
+            <span className="text-slate-300 hidden sm:inline">·</span>
+            <span className="text-slate-500 hidden sm:inline">
+              <kbd className="font-mono text-[10px] px-1 py-0.5 bg-slate-100 border border-slate-200 rounded">⌘</kbd>
               <span className="mx-0.5">+</span>
-              <kbd className="font-mono text-[10px] px-1 py-0.5 bg-slate-800 border border-slate-700 rounded">↵</kbd>
+              <kbd className="font-mono text-[10px] px-1 py-0.5 bg-slate-100 border border-slate-200 rounded">↵</kbd>
               <span className="ml-1">to submit</span>
             </span>
           </div>
@@ -136,9 +136,9 @@ export default function HomePage() {
         </div>
 
         {mutation.isError && (
-          <div className="mt-4 flex items-start gap-2 bg-red-950/40 border border-red-900/40 rounded-lg p-3">
-            <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-red-300">
+          <div className="mt-4 flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg p-3">
+            <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
+            <p className="text-sm text-red-700">
               {(mutation.error as Error).message}
             </p>
           </div>
@@ -157,11 +157,11 @@ export default function HomePage() {
                 setText(hyp);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="w-full text-left phase-card hover:border-brand-700/60 hover:bg-slate-900/80 transition-all group"
+              className="w-full text-left phase-card hover:border-slate-300 hover:bg-slate-50 transition-all group"
             >
               <div className="flex gap-3">
-                <Microscope className="w-4 h-4 text-slate-500 mt-0.5 flex-shrink-0 group-hover:text-brand-400 transition-colors" />
-                <p className="text-sm text-slate-400 group-hover:text-slate-200 transition-colors leading-relaxed">
+                <Microscope className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0 group-hover:text-slate-700 transition-colors" />
+                <p className="text-sm text-slate-600 group-hover:text-slate-900 transition-colors leading-relaxed">
                   {hyp}
                 </p>
               </div>
@@ -174,14 +174,14 @@ export default function HomePage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-10">
         {[
           { label: 'Literature QC', desc: 'Novelty signal + 1–3 references' },
-          { label: 'Multi-agent AI', desc: 'Biologist, Chemist, Statistician' },
+          { label: 'Multi-agent AI', desc: 'Designer, Sourcing, Scheduler, Estimator, Validator' },
           { label: 'Full protocol', desc: 'Steps, materials, budget, timeline' },
         ].map((f) => (
           <div
             key={f.label}
-            className="text-center p-4 rounded-lg bg-slate-900/50 border border-slate-800/50 hover:border-slate-700 transition-colors"
+            className="text-center p-4 rounded-lg bg-white border border-slate-200 hover:border-slate-300 transition-colors"
           >
-            <div className="text-sm font-medium text-slate-300 mb-1">{f.label}</div>
+            <div className="text-sm font-medium text-slate-900 mb-1">{f.label}</div>
             <div className="text-xs text-slate-500">{f.desc}</div>
           </div>
         ))}

@@ -120,6 +120,7 @@ async def budget_node(state: ProtocolAgentState) -> dict:
             f"Materials tab shows the actual procurement list "
             f"(real subtotal £{materials_subtotal:,.2f})."
         ),
+        "requirement": "must",
     })
 
     # 2. Animals / Cell Lines (only when an animal model is in scope)
@@ -135,6 +136,7 @@ async def budget_node(state: ProtocolAgentState) -> dict:
             "unit_cost": ANIMAL_PER_DIEM,
             "total_cost": animal_cost,
             "notes": f"£{ANIMAL_PER_DIEM:.2f}/day per-diem (UK academic facility average)",
+            "requirement": "must",
         })
 
     # 3. Personnel — postdoc, scaled by timeline
@@ -148,6 +150,7 @@ async def budget_node(state: ProtocolAgentState) -> dict:
         "unit_cost": POSTDOC_HOURLY_RATE,
         "total_cost": personnel_cost,
         "notes": f"Postdoc rate £{POSTDOC_HOURLY_RATE:.0f}/hr (fractional time on project)",
+        "requirement": "must",
     })
 
     # 4. Core Facilities — based on technique count
@@ -168,9 +171,15 @@ async def budget_node(state: ProtocolAgentState) -> dict:
         "unit_cost": CORE_FACILITY_PER_SESSION,
         "total_cost": core_cost,
         "notes": f"£{CORE_FACILITY_PER_SESSION:.0f}/session standard booking rate",
+        # Core-facility access is usually pay-per-use and required for the
+        # techniques selected, so default ON.
+        "requirement": "must",
     })
 
-    # 5. Equipment — deterministic lookup by technique, capped for sanity
+    # 5. Equipment — deterministic lookup by technique, capped for sanity.
+    # Equipment is opt-in by default: most labs already own the listed
+    # instruments, so we exclude this line from the total unless the
+    # scientist explicitly opts in from the UI.
     equipment_cost = min(_equipment_cost(techniques), EQUIPMENT_COST_CAP)
     lines.append({
         "category": "Equipment",
@@ -179,7 +188,8 @@ async def budget_node(state: ProtocolAgentState) -> dict:
         "unit": "lot",
         "unit_cost": equipment_cost,
         "total_cost": equipment_cost,
-        "notes": "Rental for short studies; amortised for longer ones",
+        "notes": "Rental for short studies; amortised for longer ones — most labs already own this kit.",
+        "requirement": "optional",
     })
 
     # 6. Contingency — 10% of subtotal of all preceding lines
@@ -193,6 +203,9 @@ async def budget_node(state: ProtocolAgentState) -> dict:
         "unit_cost": contingency,
         "total_cost": contingency,
         "notes": "Standard 10% buffer on subtotal",
+        # Best practice but a reserve, not a hard cost — mark optional so the
+        # scientist can present a leaner number if their funder requires it.
+        "requirement": "optional",
     })
 
     total = round(sum(l["total_cost"] for l in lines), 2)
