@@ -200,16 +200,16 @@ async def get_search_for_question(question_id: str) -> SearchResponse:
     db = get_database()
     settings = get_settings()
 
-    doc = await (
+    cursor = (
         db[settings.mongo.col_search_results]
         .find({"question_id": question_id})
         .sort("created_at", -1)
         .limit(1)
-        .next()
     )
-    if not doc:
+    docs = await cursor.to_list(length=1)
+    if not docs:
         raise HTTPException(status_code=404, detail="No search result found for this question")
-    return _doc_to_response(doc)
+    return _doc_to_response(docs[0])
 
 
 def _tavily_to_refs(results: list[dict]) -> list[Reference]:

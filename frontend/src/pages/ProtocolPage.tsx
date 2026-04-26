@@ -2,11 +2,12 @@
  * ProtocolPage — displays the full generated protocol with in-line editing
  * and feedback tracking.
  */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import {
   AlertTriangle,
   ArrowLeft,
+  Beaker,
   BookOpen,
   CheckCircle2,
   ChevronDown,
@@ -18,9 +19,11 @@ import {
   Loader2,
   Package,
   ShieldAlert,
+  ShieldCheck,
+  Sparkles,
   TrendingUp,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { protocolsApi } from '../api/client';
 import SectionFeedbackPanel from '../components/SectionFeedbackPanel';
@@ -34,7 +37,7 @@ import type {
   ValidationMetric,
 } from '../types/api';
 
-type Tab = 'protocol' | 'materials' | 'budget' | 'timeline' | 'validation';
+type Tab = 'protocol' | 'budget' | 'timeline' | 'validation';
 
 export default function ProtocolPage() {
   const { protocolId } = useParams<{ protocolId: string }>();
@@ -80,7 +83,7 @@ export default function ProtocolPage() {
   if (protocol.status === 'generating') {
     return (
       <div className="max-w-2xl mx-auto">
-        <GeneratingState />
+        <GeneratingState createdAt={protocol.created_at} />
       </div>
     );
   }
@@ -97,14 +100,41 @@ export default function ProtocolPage() {
 
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: 'protocol', label: 'Protocol', icon: <FlaskConical className="w-3.5 h-3.5" /> },
-    { id: 'materials', label: 'Materials', icon: <Package className="w-3.5 h-3.5" /> },
-    { id: 'budget', label: 'Budget', icon: <DollarSign className="w-3.5 h-3.5" /> },
+    // Budget and the procurement list (materials) live together — scientists
+    // typically scan both in one pass when costing the experiment.
+    { id: 'budget', label: 'Budget & Materials', icon: <DollarSign className="w-3.5 h-3.5" /> },
     { id: 'timeline', label: 'Timeline', icon: <Clock className="w-3.5 h-3.5" /> },
     { id: 'validation', label: 'Validation', icon: <TrendingUp className="w-3.5 h-3.5" /> },
   ];
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
+      {/* Partial-failure banner: when one or more agent nodes failed, the
+          protocol is still rendered (other nodes succeeded), but we tell the
+          scientist which sections may be incomplete. */}
+      {protocol.agent_errors && protocol.agent_errors.length > 0 && (
+        <div className="flex gap-3 bg-amber-950/40 border border-amber-800/50 rounded-xl p-4">
+          <AlertTriangle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-amber-300 mb-1">
+              Partial generation — {protocol.agent_errors.length} agent
+              {protocol.agent_errors.length > 1 ? 's' : ''} failed
+            </p>
+            <ul className="text-xs text-amber-200/80 space-y-0.5">
+              {protocol.agent_errors.map((e, i) => (
+                <li key={i} className="font-mono break-words">
+                  • {e}
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-amber-400/70 mt-2">
+              The remaining sections were generated successfully — review them
+              and re-run if needed.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-start gap-4">
         <Link
@@ -144,15 +174,15 @@ export default function ProtocolPage() {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="border-b border-slate-800">
-        <div className="flex gap-0.5">
+      {/* Tabs — horizontally scrollable on narrow screens so all tabs stay reachable. */}
+      <div className="border-b border-slate-800 -mx-4 sm:mx-0">
+        <div className="flex gap-0.5 overflow-x-auto px-4 sm:px-0 no-scrollbar">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={clsx(
-                'flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors',
+                'flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap flex-shrink-0',
                 activeTab === tab.id
                   ? 'border-brand-500 text-brand-400'
                   : 'border-transparent text-slate-500 hover:text-slate-300'
@@ -165,8 +195,8 @@ export default function ProtocolPage() {
         </div>
       </div>
 
-      {/* Tab content */}
-      <div>
+      {/* Tab content — fade in on tab change (key forces remount, triggering animation). */}
+      <div key={activeTab} className="animate-fade-in">
         {activeTab === 'protocol' && (
           <>
             <ProtocolTab protocol={protocol} />
@@ -178,36 +208,40 @@ export default function ProtocolPage() {
             />
           </>
         )}
-        {activeTab === 'materials' && (
-          <>
-            <MaterialsTab
-              materials={protocol.materials}
-              protocolId={protocol.id}
-              onUpdate={() => qc.invalidateQueries({ queryKey: ['protocol', protocolId] })}
-            />
-            <SectionFeedbackPanel
-              protocolId={protocol.id}
-              section="materials"
-              currentData={protocol.materials}
-              onSaved={() => qc.invalidateQueries({ queryKey: ['protocol', protocolId] })}
-            />
-          </>
-        )}
         {activeTab === 'budget' && (
-          <>
-            <BudgetTab
-              lines={protocol.budget}
-              total={derivedBudgetTotal ?? 0}
-              protocolId={protocol.id}
-              onUpdate={() => qc.invalidateQueries({ queryKey: ['protocol', protocolId] })}
-            />
-            <SectionFeedbackPanel
-              protocolId={protocol.id}
-              section="budget"
-              currentData={protocol.budget}
-              onSaved={() => qc.invalidateQueries({ queryKey: ['protocol', protocolId] })}
-            />
-          </>
+          <div className="space-y-8">
+            {/* High-level rolled-up budget — categories, totals, summary cards. */}
+            <section>
+              <SectionTitle
+                icon={<DollarSign className="w-3.5 h-3.5" />}
+                title="Budget Breakdown"
+                subtitle="Rolled-up cost estimate by category"
+              />
+              <BudgetTab lines={protocol.budget} total={derivedBudgetTotal ?? 0} />
+              <SectionFeedbackPanel
+                protocolId={protocol.id}
+                section="budget"
+                currentData={protocol.budget}
+                onSaved={() => qc.invalidateQueries({ queryKey: ['protocol', protocolId] })}
+              />
+            </section>
+
+            {/* Detailed procurement list — real catalog #s, supplier prices. */}
+            <section>
+              <SectionTitle
+                icon={<Package className="w-3.5 h-3.5" />}
+                title="Procurement List"
+                subtitle="Reagents and materials with catalog numbers"
+              />
+              <MaterialsTab materials={protocol.materials} />
+              <SectionFeedbackPanel
+                protocolId={protocol.id}
+                section="materials"
+                currentData={protocol.materials}
+                onSaved={() => qc.invalidateQueries({ queryKey: ['protocol', protocolId] })}
+              />
+            </section>
+          </div>
         )}
         {activeTab === 'timeline' && (
           <>
@@ -397,30 +431,9 @@ function ProtocolStepCard({
 
 function MaterialsTab({
   materials,
-  protocolId,
-  onUpdate,
 }: {
   materials: MaterialItem[];
-  protocolId: string;
-  onUpdate: () => void;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [reason, setReason] = useState('');
-
-  const mutation = useMutation({
-    mutationFn: (data: MaterialItem[]) =>
-      protocolsApi.updateSection(protocolId, {
-        section: 'materials',
-        data,
-        change_reason: reason,
-      }),
-    onSuccess: () => {
-      setEditing(false);
-      setReason('');
-      onUpdate();
-    },
-  });
-
   const hasLiveData = materials.some(m => m.notes?.startsWith('[Web-verified]'));
   const hasAiData = materials.some(m => m.notes?.includes('⚠'));
 
@@ -542,13 +555,9 @@ function MaterialsTab({
 function BudgetTab({
   lines,
   total,
-  protocolId,
-  onUpdate,
 }: {
   lines: BudgetLine[];
   total: number;
-  protocolId: string;
-  onUpdate: () => void;
 }) {
   const byCategory = lines.reduce(
     (acc, l) => {
@@ -561,22 +570,24 @@ function BudgetTab({
 
   return (
     <div className="space-y-4">
-      {/* Summary */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="phase-card text-center">
-          <div className="text-2xl font-bold text-slate-100">
+      {/* Summary cards — stack on mobile, three columns on tablet+. */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <div className="phase-card text-center !p-4">
+          <div className="text-2xl font-bold text-slate-100 tabular-nums">
             £{total.toLocaleString()}
           </div>
           <div className="text-xs text-slate-500 mt-1">Total Estimated</div>
         </div>
-        <div className="phase-card text-center">
-          <div className="text-2xl font-bold text-slate-100">
+        <div className="phase-card text-center !p-4">
+          <div className="text-2xl font-bold text-slate-100 tabular-nums">
             {Object.keys(byCategory).length}
           </div>
           <div className="text-xs text-slate-500 mt-1">Budget Categories</div>
         </div>
-        <div className="phase-card text-center">
-          <div className="text-2xl font-bold text-slate-100">{lines.length}</div>
+        <div className="phase-card text-center !p-4">
+          <div className="text-2xl font-bold text-slate-100 tabular-nums">
+            {lines.length}
+          </div>
           <div className="text-xs text-slate-500 mt-1">Line Items</div>
         </div>
       </div>
@@ -788,23 +799,252 @@ function FeedbackHistory({ entries }: { entries: FeedbackEntry[] }) {
   );
 }
 
-function GeneratingState() {
+// Small in-tab section header used inside the merged Budget & Materials tab
+// to clearly label the two sub-sections that share the page.
+function SectionTitle({
+  icon,
+  title,
+  subtitle,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  subtitle?: string;
+}) {
   return (
-    <div className="phase-card text-center py-12">
-      <div className="w-12 h-12 mx-auto mb-4 rounded-full border-2 border-brand-600/30 border-t-brand-500 animate-spin" />
-      <h2 className="font-semibold text-slate-200 mb-2">Generating your protocol</h2>
-      <p className="text-sm text-slate-400 max-w-md mx-auto">
-        Our AI agents (Biologist, Chemist, Budget Analyst, Timeline Planner, Statistician)
-        are collaborating to build your complete experiment plan. This takes 30–60 seconds.
-      </p>
-      <div className="mt-6 space-y-2 text-xs text-slate-600">
-        {['Drafting protocol steps...', 'Sourcing reagents and catalog numbers...', 'Estimating budget...', 'Building timeline...', 'Defining validation metrics...'].map((s) => (
-          <p key={s} className="flex items-center justify-center gap-2">
-            <span className="w-1 h-1 bg-brand-600 rounded-full animate-pulse" />
-            {s}
-          </p>
-        ))}
-      </div>
+    <div className="flex items-baseline gap-2 mb-3">
+      <span className="text-brand-400 self-center">{icon}</span>
+      <h3 className="text-sm font-semibold text-slate-200 tracking-tight">
+        {title}
+      </h3>
+      {subtitle && (
+        <span className="text-xs text-slate-600">— {subtitle}</span>
+      )}
     </div>
   );
+}
+
+// ── Generating state — live multi-agent progress ─────────────────────────────
+//
+// The backend's LangGraph runs nodes sequentially: biologist → chemist →
+// timeline → budget → validator. We don't get fine-grained progress events
+// from the graph (the protocol document is only updated on completion or
+// error), so we simulate a believable per-stage progress using elapsed time
+// since `created_at`. The stage durations below are tuned from observed runs;
+// when generation finishes early, the parent component re-renders with the
+// full protocol so this component never "overshoots" visibly.
+
+interface AgentStage {
+  id: string;
+  agent: string;
+  role: string;
+  activity: string;
+  icon: React.ReactNode;
+  weightSec: number;
+}
+
+const AGENT_STAGES: AgentStage[] = [
+  {
+    id: 'biologist',
+    agent: 'Biologist',
+    role: 'Protocol design',
+    activity: 'Drafting experimental steps grounded in published methods',
+    icon: <FlaskConical className="w-4 h-4" />,
+    weightSec: 14,
+  },
+  {
+    id: 'chemist',
+    agent: 'Chemist',
+    role: 'Materials sourcing',
+    activity: 'Resolving reagents to live catalog numbers and prices',
+    icon: <Beaker className="w-4 h-4" />,
+    weightSec: 16,
+  },
+  {
+    id: 'timeline',
+    agent: 'Timeline Planner',
+    role: 'Scheduling',
+    activity: 'Sequencing phases, tasks and milestones',
+    icon: <Clock className="w-4 h-4" />,
+    weightSec: 7,
+  },
+  {
+    id: 'budget',
+    agent: 'Budget Analyst',
+    role: 'Cost estimation',
+    activity: 'Building line-item budget across categories',
+    icon: <DollarSign className="w-4 h-4" />,
+    weightSec: 7,
+  },
+  {
+    id: 'validator',
+    agent: 'Statistician & Validator',
+    role: 'QC',
+    activity: 'Defining success metrics and validating consistency',
+    icon: <ShieldCheck className="w-4 h-4" />,
+    weightSec: 6,
+  },
+];
+
+const TOTAL_DURATION_SEC = AGENT_STAGES.reduce((s, x) => s + x.weightSec, 0);
+
+function GeneratingState({ createdAt }: { createdAt: string }) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, []);
+
+  const elapsedMs = Math.max(0, now - new Date(createdAt).getTime());
+  const elapsedSec = elapsedMs / 1000;
+
+  // Cap visible progress at 95% — the last 5% is reserved for "final assembly"
+  // so the bar never sits at 100% while we're still polling.
+  const overallPct = Math.min(95, (elapsedSec / TOTAL_DURATION_SEC) * 95);
+
+  // Determine which stage is currently active by walking cumulative weights.
+  let cumulative = 0;
+  let activeIdx = AGENT_STAGES.length - 1;
+  for (let i = 0; i < AGENT_STAGES.length; i++) {
+    cumulative += AGENT_STAGES[i].weightSec;
+    if (elapsedSec < cumulative) {
+      activeIdx = i;
+      break;
+    }
+  }
+
+  const remaining = Math.max(0, TOTAL_DURATION_SEC - elapsedSec);
+  const elapsedLabel = formatDuration(elapsedSec);
+  const remainingLabel = remaining < 1 ? 'finalising' : `~${Math.ceil(remaining)}s left`;
+
+  return (
+    <div className="phase-card animate-fade-in">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3 mb-5">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="relative w-10 h-10 flex-shrink-0">
+            <div className="absolute inset-0 rounded-full bg-brand-600/20 animate-ping" />
+            <div className="absolute inset-0 rounded-full bg-brand-600/40 flex items-center justify-center">
+              <Sparkles className="w-5 h-5 text-brand-300" />
+            </div>
+          </div>
+          <div className="min-w-0">
+            <h2 className="font-semibold text-slate-100 tracking-tight truncate">
+              Generating your protocol
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Multi-agent pipeline · runs sequentially
+            </p>
+          </div>
+        </div>
+        <div className="text-right flex-shrink-0">
+          <div className="text-sm font-mono text-slate-300 tabular-nums">
+            {elapsedLabel}
+          </div>
+          <div className="text-[10px] uppercase tracking-wider text-slate-600 mt-0.5">
+            {remainingLabel}
+          </div>
+        </div>
+      </div>
+
+      {/* Overall progress bar */}
+      <div className="relative h-1.5 bg-slate-800 rounded-full overflow-hidden mb-6">
+        <div
+          className="absolute inset-y-0 left-0 bg-gradient-to-r from-brand-600 via-brand-500 to-brand-400 rounded-full transition-all duration-700 ease-out"
+          style={{ width: `${overallPct}%` }}
+        />
+        {/* Shimmer overlay for liveness */}
+        <div
+          className="absolute inset-y-0 w-24 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer"
+          style={{ left: `${Math.max(0, overallPct - 10)}%` }}
+        />
+      </div>
+
+      {/* Stage list */}
+      <ol className="space-y-2.5">
+        {AGENT_STAGES.map((stage, i) => {
+          const status: 'done' | 'active' | 'pending' =
+            i < activeIdx ? 'done' : i === activeIdx ? 'active' : 'pending';
+          return <StageRow key={stage.id} stage={stage} status={status} />;
+        })}
+      </ol>
+
+      <p className="text-xs text-slate-600 mt-6 text-center">
+        This typically takes 30–60 seconds. You can leave this tab — we'll keep generating in the background.
+      </p>
+    </div>
+  );
+}
+
+function StageRow({
+  stage,
+  status,
+}: {
+  stage: AgentStage;
+  status: 'done' | 'active' | 'pending';
+}) {
+  return (
+    <li
+      className={clsx(
+        'flex items-start gap-3 rounded-lg px-3 py-2.5 border transition-all duration-300',
+        status === 'done' && 'bg-emerald-950/20 border-emerald-900/40',
+        status === 'active' && 'bg-brand-950/30 border-brand-800/50',
+        status === 'pending' && 'bg-slate-900/40 border-slate-800/50 opacity-60',
+      )}
+    >
+      <div
+        className={clsx(
+          'w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 mt-0.5 border transition-colors',
+          status === 'done' && 'bg-emerald-500/20 border-emerald-600/40 text-emerald-400',
+          status === 'active' && 'bg-brand-600/20 border-brand-600/50 text-brand-300',
+          status === 'pending' && 'bg-slate-800 border-slate-700 text-slate-500',
+        )}
+      >
+        {status === 'done' ? (
+          <CheckCircle2 className="w-4 h-4" />
+        ) : status === 'active' ? (
+          <Loader2 className="w-4 h-4 animate-spin" />
+        ) : (
+          stage.icon
+        )}
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span
+            className={clsx(
+              'text-sm font-medium',
+              status === 'done' && 'text-emerald-300',
+              status === 'active' && 'text-slate-100',
+              status === 'pending' && 'text-slate-400',
+            )}
+          >
+            {stage.agent}
+          </span>
+          <span className="text-[10px] uppercase tracking-wider text-slate-600">
+            {stage.role}
+          </span>
+        </div>
+        <p
+          className={clsx(
+            'text-xs mt-0.5 leading-relaxed transition-colors',
+            status === 'done' && 'text-emerald-400/60',
+            status === 'active' && 'text-slate-300',
+            status === 'pending' && 'text-slate-600',
+          )}
+        >
+          {status === 'done' ? 'Complete' : stage.activity}
+          {status === 'active' && (
+            <span className="inline-block ml-1 animate-pulse">…</span>
+          )}
+        </p>
+      </div>
+    </li>
+  );
+}
+
+function formatDuration(sec: number): string {
+  const total = Math.floor(sec);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
 }

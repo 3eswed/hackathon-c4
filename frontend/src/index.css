@@ -54,4 +54,24 @@
   .section-header {
     @apply text-xs uppercase tracking-wider text-slate-500 font-medium mb-3;
   }
+
+  /* Hide scrollbar but keep horizontal overflow scrollable — used on the tab
+     bar in the protocol page so it stays usable on narrow screens. */
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@layer utilities {
+  /* Subtle radial halo behind the hero — gives the dark UI more depth without
+     being noisy. Applied via class to specific containers when wanted. */
+  .bg-hero-glow {
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 0%, rgba(12, 136, 240, 0.08), transparent 60%),
+      radial-gradient(ellipse 40% 40% at 100% 100%, rgba(12, 136, 240, 0.04), transparent 60%);
+  }
 }

@@ -6,15 +6,17 @@ import sys
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.services.database.mongodb import connect as mongo_connect
 from app.services.database.mongodb import disconnect as mongo_disconnect
+from app.services.database.mongodb import get_database
 from app.services.database.redis_client import connect as redis_connect
 from app.services.database.redis_client import disconnect as redis_disconnect
+from app.services.database.redis_client import get_redis
 
 logging.basicConfig(
     level=logging.INFO,
@@ -76,8 +78,35 @@ def create_app() -> FastAPI:
     app.include_router(api_router)
 
     @app.get("/health", tags=["Health"])
-    async def health() -> dict:
-        return {"status": "ok", "version": settings.app.version}
+    async def health(response: Response) -> dict:
+        # Probe both downstream stores so the status truthfully reflects whether
+        # the API can serve traffic. If either is down the endpoint returns 503,
+        # which makes /health usable as a real container/load-balancer probe.
+        components: dict[str, str] = {}
+
+        try:
+            db = get_database()
+            await db.command("ping")
+            components["mongodb"] = "ok"
+        except Exception as exc:
+            components["mongodb"] = f"error: {exc}"
+
+        try:
+            redis = get_redis()
+            await redis.ping()
+            components["redis"] = "ok"
+        except Exception as exc:
+            components["redis"] = f"error: {exc}"
+
+        all_ok = all(v == "ok" for v in components.values())
+        if not all_ok:
+            response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+
+        return {
+            "status": "ok" if all_ok else "degraded",
+            "version": settings.app.version,
+            "components": components,
+        }
 
     return app
 

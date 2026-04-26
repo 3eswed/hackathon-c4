@@ -4,13 +4,14 @@ import { clsx } from 'clsx';
 
 export default function Layout() {
   const { pathname } = useLocation();
+  const isHome = pathname === '/';
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <header className="border-b border-slate-800 bg-slate-950/80 backdrop-blur sticky top-0 z-50">
+    <div className="min-h-screen flex flex-col bg-hero-glow">
+      <header className="border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="w-7 h-7 rounded-lg bg-brand-600 flex items-center justify-center">
+          <Link to="/" className="flex items-center gap-2.5 group" aria-label="Home">
+            <div className="w-7 h-7 rounded-lg bg-brand-600 flex items-center justify-center group-hover:bg-brand-500 transition-colors">
               <FlaskConical className="w-4 h-4 text-white" />
             </div>
             <span className="font-semibold text-slate-100 tracking-tight">
@@ -19,7 +20,7 @@ export default function Layout() {
             </span>
           </Link>
 
-          <nav className="flex items-center gap-1">
+          <nav className="flex items-center gap-1" aria-label="Primary">
             <Link
               to="/history"
               className={clsx(
@@ -28,11 +29,20 @@ export default function Layout() {
               )}
             >
               <History className="w-3.5 h-3.5" />
-              History
+              <span className="hidden sm:inline">History</span>
             </Link>
-            <Link to="/" className="btn-primary flex items-center gap-1.5 text-sm py-1.5 px-3">
+            <Link
+              to="/"
+              className={clsx(
+                'flex items-center gap-1.5 text-sm py-1.5 px-3 rounded-lg transition-colors',
+                isHome
+                  ? 'bg-slate-800 text-slate-200'
+                  : 'bg-brand-600 hover:bg-brand-700 text-white'
+              )}
+            >
               <Plus className="w-3.5 h-3.5" />
-              New Protocol
+              <span className="hidden sm:inline">New Protocol</span>
+              <span className="sm:hidden">New</span>
             </Link>
           </nav>
         </div>
@@ -42,9 +52,12 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-slate-800 py-4">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 text-xs text-slate-600 text-center">
-          Scientific Protocol Generator &mdash; AI-powered experiment planning
+      <footer className="border-t border-slate-800/80 py-4 mt-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3 text-xs text-slate-600">
+          <span>Scientific Protocol Generator</span>
+          <span className="hidden sm:inline text-slate-700">
+            AI-powered experiment planning
+          </span>
         </div>
       </footer>
     </div>

@@ -134,6 +134,7 @@ export interface ProtocolResponse {
   domain: string | null;
   feedback_history: FeedbackEntry[];
   agent_reasoning: string | null;
+  agent_errors: string[] | null;
   created_at: string;
   updated_at: string;
 }

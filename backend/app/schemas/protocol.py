@@ -106,6 +106,10 @@ class ProtocolResponse(BaseModel):
     domain: Optional[str] = None
     feedback_history: list[FeedbackEntry] = Field(default_factory=list)
     agent_reasoning: Optional[str] = None
+    # Per-node failures captured by graph.py — surfaced so the UI can show a
+    # warning ("the chemist node failed, materials may be incomplete") instead
+    # of silently rendering empty sections.
+    agent_errors: Optional[list[str]] = None
     created_at: datetime
     updated_at: datetime
 

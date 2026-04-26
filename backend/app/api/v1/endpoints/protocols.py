@@ -164,6 +164,7 @@ async def update_section(
             pass
 
     original_value = existing.get(body.section)
+    data_changed = body.data is not None and body.data != original_value
 
     feedback_entry = FeedbackEntry(
         section=body.section,
@@ -174,10 +175,34 @@ async def update_section(
     )
 
     now = datetime.utcnow()
+    set_ops: dict[str, Any] = {"updated_at": now}
+
+    # Persist the corrected section data to the protocol document so the next
+    # GET shows the scientist's edits (not just the original AI output).
+    # When the user only annotated/rated without changing data, skip the $set
+    # for the section to keep the document untouched.
+    if data_changed:
+        set_ops[body.section] = body.data
+        if body.section == "budget" and isinstance(body.data, list):
+            try:
+                set_ops["budget_total"] = float(
+                    sum(float(line.get("total_cost", 0) or 0) for line in body.data)
+                )
+            except (TypeError, ValueError):
+                pass
+        elif body.section == "timeline" and isinstance(body.data, list):
+            try:
+                set_ops["timeline_total_weeks"] = max(
+                    (int(p.get("end_week", 0) or 0) for p in body.data),
+                    default=0,
+                )
+            except (TypeError, ValueError):
+                pass
+
     await db[settings.mongo.col_protocols].update_one(
         {"_id": oid},
         {
-            "$set": {"updated_at": now},
+            "$set": set_ops,
             "$push": {"feedback_history": feedback_entry.model_dump(mode="json")},
         },
     )
@@ -345,6 +370,7 @@ def _doc_to_response(doc: dict[str, Any]) -> ProtocolResponse:
         domain=doc.get("domain"),
         feedback_history=[FeedbackEntry(**f) for f in doc.get("feedback_history", [])],
         agent_reasoning=doc.get("agent_reasoning"),
+        agent_errors=doc.get("agent_errors"),
         created_at=doc["created_at"],
         updated_at=doc["updated_at"],
     )

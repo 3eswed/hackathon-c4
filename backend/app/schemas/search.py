@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, Field, field_validator
+
+
+MAX_REFERENCES = 3
 
 
 class Reference(BaseModel):
@@ -29,7 +32,17 @@ class SearchResponse(BaseModel):
     question_id: str
     novelty_signal: NoveltySignal
     novelty_explanation: str = Field(..., description="One-paragraph explanation of the novelty assessment")
-    references: list[Reference] = Field(default_factory=list, max_length=3)
+    # The challenge spec asks for 1–3 references. We cap at MAX_REFERENCES via a
+    # `before` validator (instead of `max_length`) so that stale cache payloads
+    # or oversize inputs are silently truncated rather than triggering a 500.
+    references: list[Reference] = Field(default_factory=list)
     search_duration_ms: int
     created_at: datetime
     cached: bool = False
+
+    @field_validator("references", mode="before")
+    @classmethod
+    def _cap_references(cls, v: Any) -> Any:
+        if isinstance(v, list):
+            return v[:MAX_REFERENCES]
+        return v

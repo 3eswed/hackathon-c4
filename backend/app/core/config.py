@@ -3,11 +3,11 @@ from __future__ import annotations
 import os
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 import yaml
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 def _load_yaml(path: Path) -> dict[str, Any]:
@@ -32,9 +32,34 @@ class AppSettings(BaseSettings):
     name: str = _yaml("app", "name", "Scientific Protocol Generator")
     version: str = _yaml("app", "version", "1.0.0")
     debug: bool = False
-    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+    # NoDecode tells pydantic-settings NOT to JSON-parse the env value, so our
+    # own validator below can accept comma-separated strings (the natural .env
+    # format) as well as JSON arrays.
+    cors_origins: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["http://localhost:5173"]
+    )
 
     model_config = SettingsConfigDict(env_prefix="APP_", env_file=".env", extra="ignore")
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _parse_cors_origins(cls, v: Any) -> Any:
+        # Accept comma-separated strings from .env (e.g.
+        # "http://localhost:5173,http://localhost:3000") in addition to JSON
+        # arrays. Without NoDecode (above), pydantic-settings would try
+        # json.loads() on the raw string before this validator ever ran.
+        if isinstance(v, str):
+            v = v.strip()
+            if not v:
+                return []
+            if v.startswith("["):
+                import json
+                try:
+                    return json.loads(v)
+                except json.JSONDecodeError:
+                    pass
+            return [item.strip() for item in v.split(",") if item.strip()]
+        return v
 
 
 class ServerSettings(BaseSettings):

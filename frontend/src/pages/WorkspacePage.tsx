@@ -2,8 +2,9 @@
  * WorkspacePage — orchestrates Phases 1 → 2 → 3 in a single view.
  * Poll question status until analyzed, then allow search + protocol generation.
  */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import {
+  AlertCircle,
   ArrowRight,
   CheckCircle2,
   Clock,
@@ -22,7 +23,6 @@ import { clsx } from 'clsx';
 export default function WorkspacePage() {
   const { questionId } = useParams<{ questionId: string }>();
   const navigate = useNavigate();
-  const qc = useQueryClient();
 
   const [searchResult, setSearchResult] = useState<SearchResponse | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -76,7 +76,15 @@ export default function WorkspacePage() {
       {/* Question header */}
       <div className="phase-card">
         <p className="section-header">Your Hypothesis</p>
-        <p className="text-slate-300 leading-relaxed">{question?.text ?? 'Loading...'}</p>
+        {qLoading || !question ? (
+          <div className="space-y-2 animate-pulse">
+            <div className="h-3 bg-slate-800 rounded w-full" />
+            <div className="h-3 bg-slate-800 rounded w-11/12" />
+            <div className="h-3 bg-slate-800 rounded w-3/4" />
+          </div>
+        ) : (
+          <p className="text-slate-300 leading-relaxed">{question.text}</p>
+        )}
       </div>
 
       {/* Phase 1: Analysis */}
@@ -89,10 +97,10 @@ export default function WorkspacePage() {
         {isAnalyzing ? (
           <div className="flex items-center gap-2 text-sm text-slate-400">
             <Loader2 className="w-4 h-4 animate-spin text-brand-400" />
-            Analyzing your hypothesis...
+            Analyzing your hypothesis…
           </div>
         ) : analysis ? (
-          <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
             <AnalysisField label="Domain" value={analysis.domain} />
             <AnalysisField label="Subdomain" value={analysis.subdomain} />
             <AnalysisField label="Subject / Organism" value={analysis.organism_or_subject ?? '—'} />
@@ -108,7 +116,7 @@ export default function WorkspacePage() {
               }
             />
             {analysis.keywords.length > 0 && (
-              <div className="col-span-2">
+              <div className="sm:col-span-2">
                 <span className="text-slate-500 text-xs uppercase tracking-wider">Keywords</span>
                 <div className="flex flex-wrap gap-1.5 mt-1.5">
                   {analysis.keywords.map((k) => (
@@ -120,7 +128,7 @@ export default function WorkspacePage() {
               </div>
             )}
             {analysis.techniques.length > 0 && (
-              <div className="col-span-2">
+              <div className="sm:col-span-2">
                 <span className="text-slate-500 text-xs uppercase tracking-wider">Techniques</span>
                 <div className="flex flex-wrap gap-1.5 mt-1.5">
                   {analysis.techniques.map((t) => (
@@ -132,7 +140,7 @@ export default function WorkspacePage() {
               </div>
             )}
             {analysis.safety_flags.length > 0 && (
-              <div className="col-span-2">
+              <div className="sm:col-span-2">
                 <span className="text-slate-500 text-xs uppercase tracking-wider">Safety Flags</span>
                 <div className="flex flex-wrap gap-1.5 mt-1.5">
                   {analysis.safety_flags.map((f) => (
@@ -159,13 +167,21 @@ export default function WorkspacePage() {
       >
         {!searchResult && !searchMutation.isPending && searchError && (
           <div className="flex flex-col gap-3">
-            <p className="text-sm text-red-400">{searchError}</p>
+            <div className="flex items-start gap-2 bg-red-950/40 border border-red-900/40 rounded-lg p-3">
+              <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-sm text-red-300">{searchError}</p>
+                <p className="text-xs text-red-400/70 mt-0.5">
+                  You can retry, or skip ahead to generate without literature context.
+                </p>
+              </div>
+            </div>
             <button
               onClick={() => searchMutation.mutate()}
               className="btn-secondary w-fit flex items-center gap-2 text-sm"
             >
               <Search className="w-4 h-4" />
-              Retry Literature Check
+              Retry literature check
             </button>
           </div>
         )}
@@ -173,7 +189,7 @@ export default function WorkspacePage() {
         {searchMutation.isPending && (
           <div className="flex items-center gap-2 text-sm text-slate-400">
             <Loader2 className="w-4 h-4 animate-spin text-brand-400" />
-            Scanning literature (semantic + fuzzy + LLM reranking)...
+            Scanning literature (semantic + fuzzy + LLM reranking)…
           </div>
         )}
 
@@ -277,20 +293,23 @@ export default function WorkspacePage() {
             {generateMutation.isPending ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Generating (takes 30-60s)...
+                Generating (takes 30–60s)…
               </>
             ) : (
               <>
                 <Sparkles className="w-4 h-4" />
-                Generate Full Protocol
+                Generate full protocol
                 <ArrowRight className="w-4 h-4" />
               </>
             )}
           </button>
           {generateMutation.isError && (
-            <p className="text-sm text-red-400">
-              {(generateMutation.error as Error).message}
-            </p>
+            <div className="flex items-start gap-2 bg-red-950/40 border border-red-900/40 rounded-lg p-3">
+              <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-red-300">
+                {(generateMutation.error as Error).message}
+              </p>
+            </div>
           )}
         </div>
       </PhaseBlock>

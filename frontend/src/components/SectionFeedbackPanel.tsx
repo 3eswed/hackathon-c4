@@ -48,16 +48,17 @@ export default function SectionFeedbackPanel({ protocolId, section, currentData,
 
   if (!open) {
     return (
-      <div className="mt-6 pt-4 border-t border-slate-800/60 flex items-center justify-between">
+      <div className="mt-6 pt-4 border-t border-slate-800/60 flex items-center justify-between gap-3">
         <span className="text-xs text-slate-600">
-          Rate or annotate this section to improve future generations
+          Rate or annotate the <span className="text-slate-400 capitalize">{section}</span>
+          {' '}to improve future generations
         </span>
         <button
           onClick={() => setOpen(true)}
-          className="btn-ghost flex items-center gap-1.5 text-xs"
+          className="btn-ghost flex items-center gap-1.5 text-xs whitespace-nowrap"
         >
           <MessageSquarePlus className="w-3.5 h-3.5" />
-          Annotate
+          Annotate {section}
         </button>
       </div>
     );
