@@ -22,21 +22,24 @@ def _build_graph() -> Any:
     Sequential order guarantees each node sees the full accumulated state from
     all prior nodes — avoiding state-merge conflicts from fan-out branches.
 
-    biologist → chemist → budget → timeline → validator → END
+    biologist → chemist → timeline → budget → validator → END
+
+    Timeline runs before budget so budget can use timeline_total_weeks as the
+    authoritative duration for personnel and animal-housing line items.
     """
     graph = StateGraph(ProtocolAgentState)
 
     graph.add_node("biologist", biologist_node)
     graph.add_node("chemist", chemist_node)
-    graph.add_node("budget", budget_node)
     graph.add_node("timeline", timeline_node)
+    graph.add_node("budget", budget_node)
     graph.add_node("validator", validator_node)
 
     graph.set_entry_point("biologist")
     graph.add_edge("biologist", "chemist")
-    graph.add_edge("chemist", "budget")
-    graph.add_edge("budget", "timeline")
-    graph.add_edge("timeline", "validator")
+    graph.add_edge("chemist", "timeline")
+    graph.add_edge("timeline", "budget")
+    graph.add_edge("budget", "validator")
     graph.add_edge("validator", END)
 
     return graph.compile()

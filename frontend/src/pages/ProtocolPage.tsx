@@ -49,6 +49,20 @@ export default function ProtocolPage() {
       query.state.data?.status === 'generating' ? 3000 : false,
   });
 
+  // Derive total weeks from actual phase data so the header badge always agrees
+  // with what the Timeline tab shows (max end_week across all phases).
+  const derivedTotalWeeks =
+    protocol?.timeline && protocol.timeline.length > 0
+      ? Math.max(...protocol.timeline.map((p) => p.end_week))
+      : protocol?.timeline_total_weeks ?? null;
+
+  // Derive budget total from actual line items so the header badge always agrees
+  // with the Budget tab's own sum.
+  const derivedBudgetTotal =
+    protocol?.budget && protocol.budget.length > 0
+      ? protocol.budget.reduce((sum, l) => sum + l.total_cost, 0)
+      : protocol?.budget_total ?? null;
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -106,14 +120,14 @@ export default function ProtocolPage() {
                 {protocol.domain}
               </span>
             )}
-            {protocol.budget_total && (
+            {derivedBudgetTotal != null && derivedBudgetTotal > 0 && (
               <span className="tag bg-slate-800 text-slate-300">
-                Est. ${protocol.budget_total.toLocaleString()}
+                Est. £{Math.round(derivedBudgetTotal).toLocaleString()}
               </span>
             )}
-            {protocol.timeline_total_weeks && (
+            {derivedTotalWeeks && (
               <span className="tag bg-slate-800 text-slate-300">
-                {protocol.timeline_total_weeks} weeks
+                {derivedTotalWeeks} weeks
               </span>
             )}
           </div>
@@ -183,7 +197,7 @@ export default function ProtocolPage() {
           <>
             <BudgetTab
               lines={protocol.budget}
-              total={protocol.budget_total ?? 0}
+              total={derivedBudgetTotal ?? 0}
               protocolId={protocol.id}
               onUpdate={() => qc.invalidateQueries({ queryKey: ['protocol', protocolId] })}
             />
@@ -232,6 +246,29 @@ export default function ProtocolPage() {
 function ProtocolTab({ protocol }: { protocol: ProtocolResponse }) {
   const steps = protocol.protocol?.steps ?? [];
   const safety = protocol.protocol?.safety_precautions ?? [];
+  const phases = protocol.timeline ?? [];
+
+  // Map each protocol step to a timeline phase by proportional position so
+  // step-level durations always agree with the Timeline tab.
+  const stepPhaseMap = new Map<number, { start: number; end: number; phase: string }>();
+  if (steps.length > 0 && phases.length > 0) {
+    const totalWeeks = Math.max(...phases.map((p) => p.end_week));
+    steps.forEach((step, i) => {
+      const stepStart = Math.round(((i) / steps.length) * totalWeeks) + 1;
+      const stepEnd = Math.max(
+        stepStart,
+        Math.round(((i + 1) / steps.length) * totalWeeks),
+      );
+      const phase = phases.find(
+        (p) => stepStart >= p.start_week && stepStart <= p.end_week,
+      ) ?? phases[0];
+      stepPhaseMap.set(step.step_number, {
+        start: stepStart,
+        end: stepEnd,
+        phase: phase?.name ?? '',
+      });
+    });
+  }
 
   return (
     <div className="space-y-4">
@@ -252,7 +289,11 @@ function ProtocolTab({ protocol }: { protocol: ProtocolResponse }) {
       )}
 
       {steps.map((step) => (
-        <ProtocolStepCard key={step.step_number} step={step} />
+        <ProtocolStepCard
+          key={step.step_number}
+          step={step}
+          phaseInfo={stepPhaseMap.get(step.step_number)}
+        />
       ))}
 
       {protocol.protocol?.references_used && protocol.protocol.references_used.length > 0 && (
@@ -273,8 +314,21 @@ function ProtocolTab({ protocol }: { protocol: ProtocolResponse }) {
   );
 }
 
-function ProtocolStepCard({ step }: { step: ProtocolStep }) {
+function ProtocolStepCard({
+  step,
+  phaseInfo,
+}: {
+  step: ProtocolStep;
+  phaseInfo?: { start: number; end: number; phase: string };
+}) {
   const [open, setOpen] = useState(true);
+
+  // Prefer the timeline-derived range so this card agrees with the Timeline tab.
+  const durationLabel = phaseInfo
+    ? phaseInfo.start === phaseInfo.end
+      ? `Wk ${phaseInfo.start}`
+      : `Wk ${phaseInfo.start}–${phaseInfo.end}`
+    : step.duration;
 
   return (
     <div className="phase-card">
@@ -287,8 +341,11 @@ function ProtocolStepCard({ step }: { step: ProtocolStep }) {
         </span>
         <div className="flex-1">
           <span className="font-medium text-slate-200 text-sm">{step.title}</span>
-          {step.duration && (
-            <span className="ml-2 tag bg-slate-800 text-slate-400">{step.duration}</span>
+          {durationLabel && (
+            <span className="ml-2 tag bg-slate-800 text-slate-400">{durationLabel}</span>
+          )}
+          {phaseInfo?.phase && (
+            <span className="ml-1 text-xs text-slate-600">· {phaseInfo.phase}</span>
           )}
         </div>
         {open ? (
@@ -465,7 +522,7 @@ function MaterialsTab({
                   <td className="py-2.5 px-3 text-slate-400">{m.quantity}</td>
                   <td className="py-2.5 px-3 text-right">
                     {m.total_price != null ? (
-                      <span className="text-slate-200">${m.total_price.toFixed(2)}</span>
+                      <span className="text-slate-200">£{m.total_price.toFixed(2)}</span>
                     ) : (
                       <span className="text-slate-600">—</span>
                     )}
@@ -508,7 +565,7 @@ function BudgetTab({
       <div className="grid grid-cols-3 gap-4">
         <div className="phase-card text-center">
           <div className="text-2xl font-bold text-slate-100">
-            ${total.toLocaleString()}
+            £{total.toLocaleString()}
           </div>
           <div className="text-xs text-slate-500 mt-1">Total Estimated</div>
         </div>
@@ -530,7 +587,7 @@ function BudgetTab({
           <div className="flex items-center justify-between mb-3">
             <h3 className="font-medium text-slate-200">{cat}</h3>
             <span className="text-sm text-slate-400">
-              ${catLines.reduce((s, l) => s + l.total_cost, 0).toLocaleString()}
+              £{catLines.reduce((s, l) => s + l.total_cost, 0).toLocaleString()}
             </span>
           </div>
           <div className="space-y-2">
@@ -547,10 +604,10 @@ function BudgetTab({
                 </div>
                 <div className="text-right flex-shrink-0">
                   <span className="text-slate-400">
-                    {l.quantity} {l.unit} × ${l.unit_cost.toFixed(2)}
+                    {l.quantity} {l.unit} × £{l.unit_cost.toFixed(2)}
                   </span>
                   <div className="font-medium text-slate-200">
-                    ${l.total_cost.toFixed(2)}
+                    £{l.total_cost.toFixed(2)}
                   </div>
                 </div>
               </div>

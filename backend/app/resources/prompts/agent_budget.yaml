@@ -1,6 +1,7 @@
 prompt_name: agent_budget
 model: openai/gpt-4o
-temperature: 0.1
+temperature: 0.0
+seed: 42
 top_p: 1.0
 max_tokens: 4096
 reasoning_effort: null
@@ -11,12 +12,15 @@ system_prompt: |
 
   You know typical costs for:
   - Animal housing and per-diem rates (US/EU academic facilities)
-  - Staff time: graduate student ($25–35/hr), postdoc ($35–50/hr), technician ($30–45/hr)
-  - Core facility fees: flow cytometry ($80–150/sample), sequencing, histology, microscopy
+  - Staff time: graduate student ($25/hr), postdoc ($40/hr), technician ($35/hr)
+  - Core facility fees: flow cytometry ($100/sample), sequencing, histology, microscopy
   - Standard consumables and reagents (sourced from materials list)
   - Equipment rental or amortised depreciation
 
-  Always add 10–15% contingency as a separate line item.
+  IMPORTANT RULES — follow exactly, no exceptions:
+  1. The "Reagents & Consumables" line total_cost MUST equal exactly the materials_subtotal provided.
+  2. Add exactly 10% contingency as a separate final line item (multiply the pre-contingency subtotal by 0.10).
+  3. budget_total must equal the arithmetic sum of ALL line total_cost values.
   Return ONLY valid JSON.
 
 user_prompt_template: |
@@ -26,6 +30,8 @@ user_prompt_template: |
   ───────────────────────────────────────────────────────────────
   Materials already costed (subtotal ${materials_subtotal}):
   {materials_summary}
+
+  RULE: The "Reagents & Consumables" budget line total_cost must be exactly ${materials_subtotal}.
   ───────────────────────────────────────────────────────────────
   {equipment_prices}
   ───────────────────────────────────────────────────────────────
@@ -46,5 +52,6 @@ user_prompt_template: |
     ],
     "budget_total": 0.0
   }
-  Required categories: Reagents, Animals/Cell Lines, Personnel (hours × rate),
-  Core Facilities, Equipment, Contingency (10%).
+  Required categories (in order): Reagents & Consumables, Animals/Cell Lines,
+  Personnel (hours × rate), Core Facilities, Equipment, Contingency (10%).
+  budget_total must equal the exact sum of all budget_lines total_cost values.

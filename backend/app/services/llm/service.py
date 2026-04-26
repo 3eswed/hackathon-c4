@@ -54,6 +54,7 @@ class PromptConfig:
     reasoning_effort: Optional[str]
     system_prompt: str
     user_prompt_template: str
+    seed: Optional[int] = None
 
 
 class LLMService:
@@ -75,6 +76,7 @@ class LLMService:
         if not path.exists():
             raise FileNotFoundError(f"Prompt file not found: {path}")
         data = yaml.safe_load(path.read_text())
+        seed_val = data.get("seed")
         return PromptConfig(
             prompt_name=data["prompt_name"],
             model=data["model"],
@@ -84,6 +86,7 @@ class LLMService:
             reasoning_effort=data.get("reasoning_effort"),
             system_prompt=data["system_prompt"].strip(),
             user_prompt_template=data["user_prompt_template"].strip(),
+            seed=int(seed_val) if seed_val is not None else None,
         )
 
     # ── Call: free text ───────────────────────────────────────────────────────
@@ -130,6 +133,8 @@ class LLMService:
         }
         if config.reasoning_effort:
             kwargs["reasoning_effort"] = config.reasoning_effort
+        if config.seed is not None:
+            kwargs["seed"] = config.seed
 
         if response_model is not None:
             # Pass the Pydantic *class* directly — LiteLLM converts this to

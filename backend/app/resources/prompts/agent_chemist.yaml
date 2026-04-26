@@ -1,6 +1,7 @@
 prompt_name: agent_chemist
 model: openai/gpt-4o
-temperature: 0.1
+temperature: 0.0
+seed: 42
 top_p: 1.0
 max_tokens: 4096
 reasoning_effort: null
@@ -18,6 +19,10 @@ system_prompt: |
   - Include storage conditions and handling requirements in notes.
   - If a catalog number is uncertain, add "(verify before ordering)" in notes.
   - Include all reagents, consumables (tubes, plates, needles), and equipment rental if needed.
+  - Use GBP (£) prices, not USD. Pick the smallest standard pack size that
+    satisfies the protocol; do NOT inflate quantities.
+  - For the SAME hypothesis, return the SAME items at the SAME prices —
+    your output must be reproducible across runs.
   Return ONLY valid JSON.
 
 user_prompt_template: |
